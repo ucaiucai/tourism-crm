@@ -185,7 +185,7 @@ onMounted(loadOptions)
             v-model="quickInput"
             type="textarea"
             :rows="4"
-            placeholder="每行一人，格式：姓名 身份证号 手机号 [车牌号]&#10;例：张三 140121198801294657 17388888888&#10;李四 330101199202023456 13800000012"
+            placeholder="每行一人，格式：姓名 身份证号 手机号 [车牌号]&#10;例：张三 14*57 17388888888&#10;李四 33*6 13800000012"
           />
           <el-button type="primary" plain size="small" class="quick-apply-btn" @click="applyQuickInput">
             识别并填入
