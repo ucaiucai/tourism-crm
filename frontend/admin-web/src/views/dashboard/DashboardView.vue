@@ -1,20 +1,57 @@
 <script setup lang="ts">
-const metrics = [
-  { label: '今日出行人数', value: 128, suffix: '人' },
-  { label: '待出票业务单', value: 23, suffix: '单' },
-  { label: '处理中业务单', value: 17, suffix: '单' },
-  { label: '景点数量', value: 36, suffix: '个' },
-]
+import { onMounted, ref } from 'vue'
+import { ElMessage } from 'element-plus'
+import dayjs from 'dayjs'
 
-const recentActivities = [
-  '张三业务单已完成出票',
-  '杭州西湖一日游新增 4 名游客',
-  '负责人李婷更新了处理状态为待确认',
-]
+import { fetchDashboard } from '../../api/dashboard'
+
+const loading = ref(false)
+const metrics = ref([
+  { label: '今日出行人数', value: 0, suffix: '人' },
+  { label: '待出票业务单', value: 0, suffix: '单' },
+  { label: '处理中业务单', value: 0, suffix: '单' },
+  { label: '景点数量', value: 0, suffix: '个' },
+])
+const spotStats = ref<Array<{ scenic_spot: string; travel_date: string; visitors: number }>>([])
+const recentActivities = ref<Array<{ text: string; timestamp: string }>>([])
+
+async function loadDashboard() {
+  loading.value = true
+  try {
+    const { data } = await fetchDashboard()
+    metrics.value = [
+      { label: '今日出行人数', value: data.metrics.today_visitors, suffix: '人' },
+      { label: '待出票业务单', value: data.metrics.pending_ticket_count, suffix: '单' },
+      { label: '处理中业务单', value: data.metrics.processing_count, suffix: '单' },
+      { label: '景点数量', value: data.metrics.scenic_spot_count, suffix: '个' },
+    ]
+    spotStats.value = data.spot_stats
+    recentActivities.value = data.recent_activities
+  } catch (error) {
+    ElMessage.error('看板数据加载失败')
+    console.error(error)
+  } finally {
+    loading.value = false
+  }
+}
+
+function formatTime(ts: string) {
+  if (!ts) return ''
+  const d = dayjs(ts)
+  const now = dayjs()
+  const diffMin = now.diff(d, 'minute')
+  if (diffMin < 1) return '刚刚'
+  if (diffMin < 60) return `${diffMin} 分钟前`
+  const diffHour = now.diff(d, 'hour')
+  if (diffHour < 24) return `${diffHour} 小时前`
+  return d.format('MM-DD HH:mm')
+}
+
+onMounted(loadDashboard)
 </script>
 
 <template>
-  <div>
+  <div v-loading="loading">
     <div class="page-header">
       <div>
         <h1 class="page-title">运营看板</h1>
@@ -35,30 +72,28 @@ const recentActivities = [
       <el-col :span="14">
         <el-card class="page-card">
           <template #header>今日重点景点</template>
-          <el-table :data="[
-            { scenicSpot: '杭州西湖', travelDate: '2026-03-06', visitors: 45 },
-            { scenicSpot: '千岛湖', travelDate: '2026-03-06', visitors: 26 },
-            { scenicSpot: '乌镇', travelDate: '2026-03-07', visitors: 18 },
-          ]">
-            <el-table-column prop="scenicSpot" label="景点" />
-            <el-table-column prop="travelDate" label="日期" />
-            <el-table-column prop="visitors" label="游客数" />
+          <el-table :data="spotStats">
+            <el-table-column prop="scenic_spot" label="景点" />
+            <el-table-column prop="travel_date" label="日期" width="120" />
+            <el-table-column prop="visitors" label="游客数" width="100" />
           </el-table>
+          <el-empty v-if="spotStats.length === 0" description="暂无数据" :image-size="80" />
         </el-card>
       </el-col>
       <el-col :span="10">
         <el-card class="page-card">
           <template #header>最近动态</template>
-          <el-timeline>
+          <el-timeline v-if="recentActivities.length > 0">
             <el-timeline-item
-              v-for="item in recentActivities"
-              :key="item"
+              v-for="(item, idx) in recentActivities"
+              :key="idx"
               type="primary"
-              :timestamp="'刚刚'"
+              :timestamp="formatTime(item.timestamp)"
             >
-              {{ item }}
+              {{ item.text }}
             </el-timeline-item>
           </el-timeline>
+          <el-empty v-else description="暂无动态" :image-size="80" />
         </el-card>
       </el-col>
     </el-row>

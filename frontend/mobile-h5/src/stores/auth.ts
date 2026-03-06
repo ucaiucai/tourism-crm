@@ -33,6 +33,12 @@ export const useMobileAuthStore = defineStore('mobile-auth', () => {
     localStorage.removeItem('mobile_user')
   }
 
+  const pendingRedirect = ref<string | null>(null)
+
+  function setPendingRedirect(path: string | null) {
+    pendingRedirect.value = path
+  }
+
   return {
     token,
     user,
@@ -41,5 +47,7 @@ export const useMobileAuthStore = defineStore('mobile-auth', () => {
     setToken,
     setUser,
     logout,
+    pendingRedirect,
+    setPendingRedirect,
   }
 })

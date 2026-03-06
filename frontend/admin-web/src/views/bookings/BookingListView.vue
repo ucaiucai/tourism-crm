@@ -5,12 +5,14 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 
 import { deleteBooking, fetchBookings } from '../../api/booking'
 import { fetchScenicSpots } from '../../api/scenicSpot'
+import { fetchUsers } from '../../api/user'
 import SearchFilter from '../../components/SearchFilter.vue'
 import StatusTag from '../../components/StatusTag.vue'
 
 const router = useRouter()
 const loading = ref(false)
 const scenicSpots = ref<{ id: number; name: string }[]>([])
+const users = ref<{ id: number; real_name: string }[]>([])
 const tableData = ref<
   Array<{
     id: number
@@ -23,11 +25,14 @@ const tableData = ref<
     owner_name: string
     created_by_name?: string | null
     tourist_count: number
+    tourists?: Array<{ name: string; id_card_no: string }>
   }>
 >([])
 
 const filters = reactive({
   scenic_spot_id: '',
+  owner_user_id: '',
+  created_by_user_id: '',
   travelDate: '',
   ticketStatus: '',
   processingStatus: '',
@@ -39,11 +44,18 @@ async function loadScenicSpots() {
   scenicSpots.value = data
 }
 
+async function loadUsers() {
+  const { data } = await fetchUsers()
+  users.value = data.map((u: { id: number; real_name: string }) => ({ id: u.id, real_name: u.real_name }))
+}
+
 async function loadBookings() {
   loading.value = true
   try {
     const { data } = await fetchBookings({
       scenic_spot_id: filters.scenic_spot_id || undefined,
+      owner_user_id: filters.owner_user_id ? Number(filters.owner_user_id) : undefined,
+      created_by_user_id: filters.created_by_user_id ? Number(filters.created_by_user_id) : undefined,
       travel_date: filters.travelDate || undefined,
       ticket_status: filters.ticketStatus || undefined,
       processing_status: filters.processingStatus || undefined,
@@ -80,6 +92,8 @@ async function handleDelete(row: { id: number; booking_no: string }) {
 
 function resetFilters() {
   filters.scenic_spot_id = ''
+  filters.owner_user_id = ''
+  filters.created_by_user_id = ''
   filters.travelDate = ''
   filters.ticketStatus = ''
   filters.processingStatus = ''
@@ -88,7 +102,7 @@ function resetFilters() {
 }
 
 onMounted(async () => {
-  await loadScenicSpots()
+  await Promise.all([loadScenicSpots(), loadUsers()])
   await loadBookings()
 })
 </script>
@@ -110,6 +124,22 @@ onMounted(async () => {
           :key="item.id"
           :label="item.name"
           :value="String(item.id)"
+        />
+      </el-select>
+      <el-select v-model="filters.owner_user_id" placeholder="负责人" clearable style="width: 140px">
+        <el-option
+          v-for="u in users"
+          :key="u.id"
+          :label="u.real_name"
+          :value="String(u.id)"
+        />
+      </el-select>
+      <el-select v-model="filters.created_by_user_id" placeholder="创建人" clearable style="width: 140px">
+        <el-option
+          v-for="u in users"
+          :key="u.id"
+          :label="u.real_name"
+          :value="String(u.id)"
         />
       </el-select>
       <el-date-picker
@@ -162,6 +192,19 @@ onMounted(async () => {
         </el-table-column>
         <el-table-column prop="owner_name" label="负责人" width="120" />
         <el-table-column prop="created_by_name" label="创建人" width="120" />
+        <el-table-column label="游客姓名/身份证号" min-width="220">
+          <template #default="{ row }">
+            <div class="tourist-list">
+              <div
+                v-for="(t, idx) in (row.tourists || [])"
+                :key="idx"
+                class="tourist-line"
+              >
+                {{ t.name }} {{ t.id_card_no }}
+              </div>
+            </div>
+          </template>
+        </el-table-column>
         <el-table-column prop="tourist_count" label="游客数" width="100" />
         <el-table-column label="操作" width="160" fixed="right">
           <template #default="{ row }">
@@ -179,5 +222,13 @@ onMounted(async () => {
 <style scoped>
 .booking-table-card {
   margin-top: 16px;
+}
+
+.tourist-list {
+  line-height: 1.6;
+}
+
+.tourist-line {
+  word-break: break-all;
 }
 </style>

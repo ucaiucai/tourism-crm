@@ -84,6 +84,11 @@ class BookingRead(TimestampedSchema):
     logs: list[BookingLogRead] = Field(default_factory=list)
 
 
+class BookingListItemTourist(BaseModel):
+    name: str
+    id_card_no: str
+
+
 class BookingListItem(BaseModel):
     id: int
     booking_no: str
@@ -97,6 +102,7 @@ class BookingListItem(BaseModel):
     owner_name: str
     created_by_name: str | None = None
     tourist_count: int
+    tourists: list[BookingListItemTourist] = Field(default_factory=list)
     created_at: datetime
 
 

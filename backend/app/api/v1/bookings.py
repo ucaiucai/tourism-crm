@@ -9,6 +9,7 @@ from app.models.user import User
 from app.schemas.booking import (
     BookingCreate,
     BookingListItem,
+    BookingListItemTourist,
     BookingRead,
     BookingStatusUpdate,
     BookingUpdate,
@@ -34,6 +35,7 @@ router = APIRouter(prefix="/bookings", tags=["业务单管理"])
 def get_bookings(
     scenic_spot_id: int | None = Query(default=None),
     owner_user_id: int | None = Query(default=None),
+    created_by_user_id: int | None = Query(default=None),
     travel_date: date | None = Query(default=None),
     ticket_status: str | None = Query(default=None),
     processing_status: str | None = Query(default=None),
@@ -47,6 +49,7 @@ def get_bookings(
         db=db,
         scenic_spot_id=scenic_spot_id,
         owner_user_id=resolved_owner_user_id,
+        created_by_user_id=created_by_user_id,
         travel_date=travel_date,
         ticket_status=ticket_status,
         processing_status=processing_status,
@@ -69,6 +72,7 @@ def get_bookings(
                 owner_name=booking.owner.real_name if booking.owner else "",
                 created_by_name=booking.creator.real_name if booking.creator else None,
                 tourist_count=len(booking.tourists),
+                tourists=[BookingListItemTourist(name=t.name, id_card_no=t.id_card_no) for t in booking.tourists],
                 created_at=booking.created_at,
             )
         )
