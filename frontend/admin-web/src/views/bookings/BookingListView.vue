@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 
-import { fetchBookings } from '../../api/booking'
+import { deleteBooking, fetchBookings } from '../../api/booking'
 import { fetchScenicSpots } from '../../api/scenicSpot'
 import SearchFilter from '../../components/SearchFilter.vue'
 import StatusTag from '../../components/StatusTag.vue'
@@ -18,8 +18,10 @@ const tableData = ref<
     scenic_spot_name: string
     travel_date: string
     ticket_status: string
+    ticket_issued_count?: number | null
     processing_status: string
     owner_name: string
+    created_by_name?: string | null
     tourist_count: number
   }>
 >([])
@@ -53,6 +55,26 @@ async function loadBookings() {
     console.error(error)
   } finally {
     loading.value = false
+  }
+}
+
+async function handleDelete(row: { id: number; booking_no: string }) {
+  await ElMessageBox.confirm(
+    `确定要删除业务单「${row.booking_no}」吗？删除后不可恢复。`,
+    '确认删除',
+    {
+      confirmButtonText: '删除',
+      cancelButtonText: '取消',
+      type: 'warning',
+    },
+  )
+  try {
+    await deleteBooking(row.id)
+    ElMessage.success('删除成功')
+    await loadBookings()
+  } catch (error) {
+    ElMessage.error('删除失败')
+    console.error(error)
   }
 }
 
@@ -96,8 +118,9 @@ onMounted(async () => {
         value-format="YYYY-MM-DD"
         placeholder="出行日期"
       />
-      <el-select v-model="filters.ticketStatus" placeholder="出票状态" style="width: 160px">
+        <el-select v-model="filters.ticketStatus" placeholder="出票状态" style="width: 160px">
         <el-option label="待出票" value="pending" />
+        <el-option label="部分出票" value="partial" />
         <el-option label="已出票" value="issued" />
         <el-option label="出票失败" value="failed" />
       </el-select>
@@ -122,9 +145,14 @@ onMounted(async () => {
         <el-table-column prop="booking_no" label="业务单号" min-width="180" />
         <el-table-column prop="scenic_spot_name" label="景点" min-width="140" />
         <el-table-column prop="travel_date" label="日期" width="120" />
-        <el-table-column label="出票状态" width="120">
+        <el-table-column label="出票状态" width="160">
           <template #default="{ row }">
-            <StatusTag :value="row.ticket_status" type="ticket" />
+            <StatusTag
+              :value="row.ticket_status"
+              type="ticket"
+              :ticket-issued-count="row.ticket_issued_count"
+              :tourist-count="row.tourist_count"
+            />
           </template>
         </el-table-column>
         <el-table-column label="处理状态" width="120">
@@ -133,12 +161,14 @@ onMounted(async () => {
           </template>
         </el-table-column>
         <el-table-column prop="owner_name" label="负责人" width="120" />
+        <el-table-column prop="created_by_name" label="创建人" width="120" />
         <el-table-column prop="tourist_count" label="游客数" width="100" />
-        <el-table-column label="操作" width="120" fixed="right">
+        <el-table-column label="操作" width="160" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" @click="router.push(`/bookings/${row.id}`)">
               详情
             </el-button>
+            <el-button link type="danger" @click="handleDelete(row)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>

@@ -20,6 +20,7 @@ class UserUpdate(BaseModel):
     phone: str | None = Field(default=None, max_length=20)
     status: str | None = None
     role_codes: list[str] | None = None
+    password: str | None = Field(default=None, min_length=6, max_length=50)
 
 
 class UserRead(TimestampedSchema):

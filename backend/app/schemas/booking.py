@@ -13,7 +13,8 @@ class TouristBase(BaseModel):
 
 
 class TouristCreate(TouristBase):
-    pass
+    ticket_status: str = "pending"
+    ticket_screenshots: list[str] | None = None
 
 
 class TouristRead(TimestampedSchema):
@@ -22,6 +23,13 @@ class TouristRead(TimestampedSchema):
     id_card_no: str
     mobile: str
     vehicle_no: str | None = None
+    ticket_status: str = "pending"
+    ticket_screenshots: list[str] = Field(default_factory=list)
+
+
+class TouristTicketUpdate(BaseModel):
+    ticket_status: str  # pending | issued
+    ticket_screenshots: list[str] | None = None
 
 
 class BookingCreate(BaseModel):
@@ -83,9 +91,11 @@ class BookingListItem(BaseModel):
     scenic_spot_name: str
     travel_date: date
     ticket_status: str
+    ticket_issued_count: int  # 由游客出票状态实时计算
     processing_status: str
     owner_user_id: int
     owner_name: str
+    created_by_name: str | None = None
     tourist_count: int
     created_at: datetime
 

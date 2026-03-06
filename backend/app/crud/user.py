@@ -1,8 +1,14 @@
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.models.role import Role
+from app.models.service_booking import ServiceBooking
 from app.models.user import User
+
+
+def count_bookings_owned_by_user(db: Session, user_id: int) -> int:
+    stmt = select(func.count(ServiceBooking.id)).where(ServiceBooking.owner_user_id == user_id)
+    return int(db.scalar(stmt) or 0)
 
 
 def get_user_by_id(db: Session, user_id: int) -> User | None:

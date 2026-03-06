@@ -14,6 +14,7 @@ def get_booking(db: Session, booking_id: int) -> ServiceBooking | None:
         .options(
             joinedload(ServiceBooking.scenic_spot),
             joinedload(ServiceBooking.owner),
+            joinedload(ServiceBooking.creator),
             selectinload(ServiceBooking.tourists),
             selectinload(ServiceBooking.logs).joinedload(BookingLog.operator),
         )
@@ -36,6 +37,7 @@ def list_bookings(
         .options(
             joinedload(ServiceBooking.scenic_spot),
             joinedload(ServiceBooking.owner),
+            joinedload(ServiceBooking.creator),
             selectinload(ServiceBooking.tourists),
         )
         .order_by(ServiceBooking.travel_date.desc(), ServiceBooking.id.desc())

@@ -3,6 +3,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
 
+# 延迟导入避免循环依赖
+from app.models.service_booking import ServiceBooking
+
 user_roles = Table(
     "user_roles",
     Base.metadata,
@@ -22,5 +25,9 @@ class User(Base, TimestampMixin):
     status: Mapped[str] = mapped_column(String(20), default="enabled", nullable=False)
 
     roles = relationship("Role", secondary=user_roles, back_populates="users")
-    owned_bookings = relationship("ServiceBooking", back_populates="owner")
+    owned_bookings = relationship(
+        "ServiceBooking",
+        back_populates="owner",
+        foreign_keys=[ServiceBooking.owner_user_id],
+    )
     operated_logs = relationship("BookingLog", back_populates="operator")

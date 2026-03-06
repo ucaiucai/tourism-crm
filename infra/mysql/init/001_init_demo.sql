@@ -49,16 +49,19 @@ CREATE TABLE IF NOT EXISTS service_bookings (
   ticket_status VARCHAR(20) NOT NULL DEFAULT 'pending',
   processing_status VARCHAR(20) NOT NULL DEFAULT 'new',
   owner_user_id INT NOT NULL,
+  created_by_user_id INT NULL,
   source_channel VARCHAR(50) NOT NULL DEFAULT 'manual',
   remark TEXT NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   INDEX idx_bookings_travel_date (travel_date),
   INDEX idx_bookings_owner (owner_user_id),
+  INDEX idx_bookings_created_by (created_by_user_id),
   INDEX idx_bookings_ticket_status (ticket_status),
   INDEX idx_bookings_processing_status (processing_status),
   CONSTRAINT fk_bookings_scenic_spot FOREIGN KEY (scenic_spot_id) REFERENCES scenic_spots(id),
-  CONSTRAINT fk_bookings_owner FOREIGN KEY (owner_user_id) REFERENCES users(id)
+  CONSTRAINT fk_bookings_owner FOREIGN KEY (owner_user_id) REFERENCES users(id),
+  CONSTRAINT fk_bookings_created_by FOREIGN KEY (created_by_user_id) REFERENCES users(id)
 );
 
 CREATE TABLE IF NOT EXISTS booking_tourists (
@@ -68,6 +71,8 @@ CREATE TABLE IF NOT EXISTS booking_tourists (
   id_card_no VARCHAR(18) NOT NULL,
   mobile VARCHAR(20) NOT NULL,
   vehicle_no VARCHAR(20) NULL,
+  ticket_status VARCHAR(20) NOT NULL DEFAULT 'pending',
+  ticket_screenshots TEXT NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   INDEX idx_tourists_booking_id (booking_id),
@@ -115,15 +120,15 @@ INSERT IGNORE INTO scenic_spots (id, name, city, address, contact_person, contac
   (3, '乌镇', '嘉兴', '桐乡市石佛南路18号', '周经理', '0573-66666666', 'enabled');
 
 INSERT IGNORE INTO service_bookings (
-  id, booking_no, scenic_spot_id, travel_date, ticket_status, processing_status, owner_user_id, source_channel, remark
+  id, booking_no, scenic_spot_id, travel_date, ticket_status, processing_status, owner_user_id, created_by_user_id, source_channel, remark
 ) VALUES
-  (1, 'BK202603060001', 1, CURDATE(), 'issued', 'done', 3, 'manual', '已完成出票并短信通知游客。'),
-  (2, 'BK202603060002', 2, DATE_ADD(CURDATE(), INTERVAL 1 DAY), 'pending', 'processing', 2, 'manual', '待景区确认团体票。');
+  (1, 'BK202603060001', 1, CURDATE(), 'issued', 'done', 3, 3, 'manual', '已完成出票并短信通知游客。'),
+  (2, 'BK202603060002', 2, DATE_ADD(CURDATE(), INTERVAL 1 DAY), 'pending', 'processing', 2, 2, 'manual', '待景区确认团体票。');
 
-INSERT IGNORE INTO booking_tourists (id, booking_id, name, id_card_no, mobile, vehicle_no) VALUES
-  (1, 1, '张三', '330101199001011234', '13800000011', '浙A12345'),
-  (2, 1, '李四', '330101199202023456', '13800000012', NULL),
-  (3, 2, '王五', '330101199303034567', '13800000013', NULL);
+INSERT IGNORE INTO booking_tourists (id, booking_id, name, id_card_no, mobile, vehicle_no, ticket_status, ticket_screenshots) VALUES
+  (1, 1, '张三', '330101199001011234', '13800000011', '浙A12345', 'issued', NULL),
+  (2, 1, '李四', '330101199202023456', '13800000012', NULL, 'issued', NULL),
+  (3, 2, '王五', '330101199303034567', '13800000013', NULL, 'pending', NULL);
 
 INSERT IGNORE INTO booking_logs (id, booking_id, action, old_value, new_value, operator_id, remark) VALUES
   (1, 1, 'create_booking', NULL, '{\"booking_no\":\"BK202603060001\"}', 3, '初始化演示数据'),

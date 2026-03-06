@@ -7,16 +7,18 @@ import dayjs from 'dayjs'
 import { createBooking } from '../../api/booking'
 import { fetchScenicSpots } from '../../api/scenicSpot'
 import { fetchUsers } from '../../api/user'
+import { useAuthStore } from '../../stores/auth'
 import TouristFormTable from '../../components/TouristFormTable.vue'
 
 const router = useRouter()
+const authStore = useAuthStore()
 const saving = ref(false)
 const scenicSpots = ref<Array<{ id: number; name: string }>>([])
 const users = ref<Array<{ id: number; real_name: string }>>([])
 
 const form = reactive({
   scenic_spot_id: '',
-  travel_date: '',
+  travel_date: dayjs().add(1, 'day').format('YYYY-MM-DD'),
   owner_user_id: '',
   ticket_status: 'pending',
   processing_status: 'new',
@@ -32,10 +34,46 @@ const tourists = ref([
   },
 ])
 
+const quickInput = ref('')
+
 async function loadOptions() {
   const [spotsResponse, usersResponse] = await Promise.all([fetchScenicSpots(), fetchUsers()])
   scenicSpots.value = spotsResponse.data
   users.value = usersResponse.data
+  if (scenicSpots.value.length > 0 && !form.scenic_spot_id) {
+    form.scenic_spot_id = String(scenicSpots.value[0].id)
+  }
+  if (authStore.user && !form.owner_user_id) {
+    form.owner_user_id = String(authStore.user.id)
+  }
+}
+
+function parseQuickInput(text: string): Array<{ name: string; id_card_no: string; mobile: string; vehicle_no?: string }> {
+  const lines = text.trim().split(/\r?\n/).filter((l) => l.trim())
+  const result: Array<{ name: string; id_card_no: string; mobile: string; vehicle_no?: string }> = []
+  const re = /^([^\s]+)\s+(\d{15}|\d{17}[\dXx])\s+(\d{11})(?:\s+(.*))?/
+  for (const line of lines) {
+    const m = line.trim().match(re)
+    if (m) {
+      result.push({
+        name: m[1],
+        id_card_no: m[2],
+        mobile: m[3],
+        vehicle_no: m[4]?.trim() || undefined,
+      })
+    }
+  }
+  return result
+}
+
+function applyQuickInput() {
+  const parsed = parseQuickInput(quickInput.value)
+  if (parsed.length === 0) {
+    ElMessage.warning('未识别到有效游客信息，格式：姓名 身份证号 手机号，每行一人')
+    return
+  }
+  tourists.value = parsed
+  ElMessage.success(`已识别 ${parsed.length} 名游客`)
 }
 
 async function handleSubmit() {
@@ -142,8 +180,25 @@ onMounted(loadOptions)
         </el-form-item>
 
         <el-divider content-position="left">游客明细</el-divider>
+        <el-form-item label="快速录入">
+          <el-input
+            v-model="quickInput"
+            type="textarea"
+            :rows="4"
+            placeholder="每行一人，格式：姓名 身份证号 手机号 [车牌号]&#10;例：张三 140121198801294657 17388888888&#10;李四 330101199202023456 13800000012"
+          />
+          <el-button type="primary" plain size="small" class="quick-apply-btn" @click="applyQuickInput">
+            识别并填入
+          </el-button>
+        </el-form-item>
         <TouristFormTable v-model="tourists" />
       </el-form>
     </el-card>
   </div>
 </template>
+
+<style scoped>
+.quick-apply-btn {
+  margin-top: 8px;
+}
+</style>

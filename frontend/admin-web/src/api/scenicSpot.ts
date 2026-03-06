@@ -7,3 +7,7 @@ export function fetchScenicSpots() {
 export function createScenicSpot(payload: Record<string, unknown>) {
   return request.post('/scenic-spots', payload)
 }
+
+export function deleteScenicSpot(id: number) {
+  return request.delete(`/scenic-spots/${id}`)
+}

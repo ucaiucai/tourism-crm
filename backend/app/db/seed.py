@@ -114,10 +114,11 @@ def seed_demo_data(db: Session) -> None:
             "ticket_status": "issued",
             "processing_status": "done",
             "owner": users["sales_li"],
+            "creator": users["sales_li"],
             "remark": "已完成出票并短信通知游客。",
             "tourists": [
-                ("张三", "330101199001011234", "13800000011", "浙A12345"),
-                ("李四", "330101199202023456", "13800000012", None),
+                ("张三", "330101199001011234", "13800000011", "浙A12345", "issued", []),
+                ("李四", "330101199202023456", "13800000012", None, "issued", []),
             ],
         },
         {
@@ -128,9 +129,10 @@ def seed_demo_data(db: Session) -> None:
             "ticket_status": "pending",
             "processing_status": "processing",
             "owner": users["operator_wang"],
+            "creator": users["operator_wang"],
             "remark": "待景区确认团体票。",
             "tourists": [
-                ("王五", "330101199303034567", "13800000013", None),
+                ("王五", "330101199303034567", "13800000013", None, "pending", []),
             ],
         },
     ]
@@ -148,21 +150,25 @@ def seed_demo_data(db: Session) -> None:
         booking.ticket_status = item["ticket_status"]
         booking.processing_status = item["processing_status"]
         booking.owner_user_id = item["owner"].id
+        booking.created_by_user_id = item.get("creator", item["owner"]).id
         booking.source_channel = "manual"
         booking.remark = item["remark"]
 
         booking.tourists.clear()
-        booking.tourists.extend(
-            [
+        for t in item["tourists"]:
+            name, id_card_no, mobile, vehicle_no = t[0], t[1], t[2], t[3]
+            ticket_status = t[4] if len(t) >= 5 else "pending"
+            ticket_screenshots = t[5] if len(t) >= 6 else []
+            booking.tourists.append(
                 BookingTourist(
                     name=name,
                     id_card_no=id_card_no,
                     mobile=mobile,
                     vehicle_no=vehicle_no,
+                    ticket_status=ticket_status,
+                    ticket_screenshots=json.dumps(ticket_screenshots) if ticket_screenshots else None,
                 )
-                for name, id_card_no, mobile, vehicle_no in item["tourists"]
-            ]
-        )
+            )
 
         if not booking.logs:
             add_booking_log(
