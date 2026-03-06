@@ -1,0 +1,38 @@
+:root {
+  font-family:
+    Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+  color: #111827;
+  background: #f8fafc;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+body {
+  background: #f8fafc;
+}
+
+.mobile-page {
+  min-height: 100vh;
+  padding-bottom: 72px;
+}
+
+.mobile-section {
+  margin: 12px;
+  background: #fff;
+  border-radius: 16px;
+  overflow: hidden;
+}

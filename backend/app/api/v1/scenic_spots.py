@@ -1,0 +1,31 @@
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
+
+from app.api.deps import get_db_session, require_roles
+from app.crud.scenic_spot import list_scenic_spots
+from app.models.scenic_spot import ScenicSpot
+from app.models.user import User
+from app.schemas.scenic_spot import ScenicSpotCreate, ScenicSpotRead
+
+router = APIRouter(prefix="/scenic-spots", tags=["景点管理"])
+
+
+@router.get("", response_model=list[ScenicSpotRead])
+def get_spots(
+    _: User = Depends(require_roles("admin", "operator", "sales", "viewer")),
+    db: Session = Depends(get_db_session),
+) -> list[ScenicSpot]:
+    return list_scenic_spots(db)
+
+
+@router.post("", response_model=ScenicSpotRead)
+def create_spot(
+    payload: ScenicSpotCreate,
+    _: User = Depends(require_roles("admin", "operator")),
+    db: Session = Depends(get_db_session),
+) -> ScenicSpot:
+    scenic_spot = ScenicSpot(**payload.model_dump())
+    db.add(scenic_spot)
+    db.commit()
+    db.refresh(scenic_spot)
+    return scenic_spot

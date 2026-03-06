@@ -1,0 +1,65 @@
+version: "3.9"
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: tourism-crm-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: 123456
+      MYSQL_DATABASE: tourism_crm
+      TZ: Asia/Shanghai
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql/init:/docker-entrypoint-initdb.d
+
+  redis:
+    image: redis:7.4
+    container_name: tourism-crm-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+
+  backend:
+    build:
+      context: ..
+      dockerfile: infra/backend.Dockerfile
+    container_name: tourism-crm-backend
+    restart: unless-stopped
+    env_file:
+      - ../backend/.env.example
+    environment:
+      MYSQL_HOST: mysql
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      - mysql
+      - redis
+    ports:
+      - "8000:8000"
+
+  admin-web:
+    build:
+      context: ..
+      dockerfile: infra/frontend.Dockerfile
+      args:
+        APP_DIR: frontend/admin-web
+    container_name: tourism-crm-admin-web
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+
+  mobile-h5:
+    build:
+      context: ..
+      dockerfile: infra/frontend.Dockerfile
+      args:
+        APP_DIR: frontend/mobile-h5
+    container_name: tourism-crm-mobile-h5
+    restart: unless-stopped
+    ports:
+      - "8081:80"
+
+volumes:
+  mysql_data:

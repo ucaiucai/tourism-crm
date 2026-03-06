@@ -1,0 +1,153 @@
+<script setup lang="ts">
+import { onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
+
+import { fetchBookings } from '../../api/booking'
+import { fetchScenicSpots } from '../../api/scenicSpot'
+import SearchFilter from '../../components/SearchFilter.vue'
+import StatusTag from '../../components/StatusTag.vue'
+
+const router = useRouter()
+const loading = ref(false)
+const scenicSpots = ref<{ id: number; name: string }[]>([])
+const tableData = ref<
+  Array<{
+    id: number
+    booking_no: string
+    scenic_spot_name: string
+    travel_date: string
+    ticket_status: string
+    processing_status: string
+    owner_name: string
+    tourist_count: number
+  }>
+>([])
+
+const filters = reactive({
+  scenic_spot_id: '',
+  travelDate: '',
+  ticketStatus: '',
+  processingStatus: '',
+  keyword: '',
+})
+
+async function loadScenicSpots() {
+  const { data } = await fetchScenicSpots()
+  scenicSpots.value = data
+}
+
+async function loadBookings() {
+  loading.value = true
+  try {
+    const { data } = await fetchBookings({
+      scenic_spot_id: filters.scenic_spot_id || undefined,
+      travel_date: filters.travelDate || undefined,
+      ticket_status: filters.ticketStatus || undefined,
+      processing_status: filters.processingStatus || undefined,
+      keyword: filters.keyword || undefined,
+    })
+    tableData.value = data.items
+  } catch (error) {
+    ElMessage.error('业务单加载失败')
+    console.error(error)
+  } finally {
+    loading.value = false
+  }
+}
+
+function resetFilters() {
+  filters.scenic_spot_id = ''
+  filters.travelDate = ''
+  filters.ticketStatus = ''
+  filters.processingStatus = ''
+  filters.keyword = ''
+  void loadBookings()
+}
+
+onMounted(async () => {
+  await loadScenicSpots()
+  await loadBookings()
+})
+</script>
+
+<template>
+  <div>
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">业务单管理</h1>
+        <p class="page-subtitle">按景点、日期、负责人、手机号和身份证号统一检索游客业务单</p>
+      </div>
+      <el-button type="primary" @click="router.push('/bookings/create')">新建业务单</el-button>
+    </div>
+
+    <SearchFilter>
+      <el-select v-model="filters.scenic_spot_id" placeholder="景点" clearable style="width: 180px">
+        <el-option
+          v-for="item in scenicSpots"
+          :key="item.id"
+          :label="item.name"
+          :value="String(item.id)"
+        />
+      </el-select>
+      <el-date-picker
+        v-model="filters.travelDate"
+        type="date"
+        value-format="YYYY-MM-DD"
+        placeholder="出行日期"
+      />
+      <el-select v-model="filters.ticketStatus" placeholder="出票状态" style="width: 160px">
+        <el-option label="待出票" value="pending" />
+        <el-option label="已出票" value="issued" />
+        <el-option label="出票失败" value="failed" />
+      </el-select>
+      <el-select v-model="filters.processingStatus" placeholder="处理状态" style="width: 160px">
+        <el-option label="新建" value="new" />
+        <el-option label="处理中" value="processing" />
+        <el-option label="待确认" value="waiting_confirm" />
+        <el-option label="已完成" value="done" />
+      </el-select>
+      <el-input
+        v-model="filters.keyword"
+        placeholder="姓名/手机号/身份证号"
+        style="width: 220px"
+      />
+      <el-button type="primary" @click="loadBookings">查询</el-button>
+      <el-button @click="resetFilters">重置</el-button>
+      <el-button>导出</el-button>
+    </SearchFilter>
+
+    <el-card class="page-card booking-table-card">
+      <el-table v-loading="loading" :data="tableData">
+        <el-table-column prop="booking_no" label="业务单号" min-width="180" />
+        <el-table-column prop="scenic_spot_name" label="景点" min-width="140" />
+        <el-table-column prop="travel_date" label="日期" width="120" />
+        <el-table-column label="出票状态" width="120">
+          <template #default="{ row }">
+            <StatusTag :value="row.ticket_status" type="ticket" />
+          </template>
+        </el-table-column>
+        <el-table-column label="处理状态" width="120">
+          <template #default="{ row }">
+            <StatusTag :value="row.processing_status" type="processing" />
+          </template>
+        </el-table-column>
+        <el-table-column prop="owner_name" label="负责人" width="120" />
+        <el-table-column prop="tourist_count" label="游客数" width="100" />
+        <el-table-column label="操作" width="120" fixed="right">
+          <template #default="{ row }">
+            <el-button link type="primary" @click="router.push(`/bookings/${row.id}`)">
+              详情
+            </el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </el-card>
+  </div>
+</template>
+
+<style scoped>
+.booking-table-card {
+  margin-top: 16px;
+}
+</style>
